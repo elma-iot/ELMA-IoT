@@ -74,6 +74,7 @@ def audit_board_assets(source, target, env):
     print("[size-fit] Mainboard SVG audit passed for board " + str(selected_board_id))
 
 default_board_ids = {
+    "lilygo_t_embed": "34",
     "waveshare_amoled_191": "33",
     "miniexco_v2": "32",
     "viewe_rotary_gc9503": "30", "viewe_rotary_st7701s": "31",

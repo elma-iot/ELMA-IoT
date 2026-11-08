@@ -9,5 +9,6 @@ void progress(uint8_t percent);
 void endUpdate();
 void temporaryText(const String&,uint32_t durationMs);
 bool available();
+bool matchesBinding(unsigned slot, JsonObjectConst pins);
 void powerOff();
 }

@@ -188,6 +188,8 @@ export function defaultPeripheralPins(groupKey, profileValue, bindingPins = []) 
     if (profile.includes("tb6612") || profile.includes("l298n") || profile.includes("dc-motor-driver-generic")) return ["AIN1", "AIN2", "BIN1", "BIN2", "PWMA", "PWMB", "STBY", "VCC", "GND"];
     if (profile.includes("bts7960")) return ["RPWM", "LPWM", "REN", "LEN", "VCC", "GND"];
     if (profile.includes("stepper")) return ["STEP", "DIR", "EN", "VIO", "GND"];
+    if (profile === "tembed-es7210") return ["SCK","WS","SD","MCLK","SDA","SCL"];
+    if (profile === "apa102-led-strip") return ["DIN", "CLK", "5V", "GND"];
     if (profile.includes("ws2812")) return ["DIN", "5V", "GND"];
     if (profile.includes("relay") || profile.includes("mosfet") || profile.includes("solenoid") || profile.includes("pump")) return ["IN", "VCC", "GND"];
   }

@@ -260,6 +260,7 @@ void loop() {
 #include "battery_monitor.h"
 #include <cmath>
 #include "display_manager.h"
+#include "external_spi_displays.h"
 #include "mqtt_manager.h"
 #include "motor_control.h"
 #include "interface_security.h"
@@ -955,7 +956,7 @@ void applyCpuFrequencyPolicy() {
     // from the first buffering request until playback has stopped.
     const String playbackState = audioPlayer != nullptr ? audioPlayer->currentState() : String("idle");
     bool audioDemand = playbackState == "buffering" || playbackState == "playing";
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO)
     audioDemand = audioDemand || (audioPlayer && audioPlayer->mediaHeld());
 #endif
     const bool panelDemand=displayManager && displayManager->interactivePanelActive();
@@ -4138,6 +4139,9 @@ void processDeferredActions() {
 }  // namespace
 
 void setup() {
+#if defined(APP_T_EMBED)
+    digitalWrite(46,HIGH);pinMode(46,OUTPUT);
+#endif
 #if APP_SUNTON_PANEL == 3
     suntonSetCpu(160);
     digitalWrite(26,LOW);pinMode(26,OUTPUT);
@@ -4347,8 +4351,9 @@ void setup() {
             else if(command=="volume" || command=="set"){double value=args["value"] | -1.0;if(value>=0&&value<=100){audioPlayer->setVolumePercent(uint8_t(value));ok=true;}else error="Invalid Logics volume";}
         } else if(node["binding"]["group"]=="display") {
             const bool oledBinding = node["peripheral"]["profile"]=="i2c-oled" && settings->oled.displayType=="oled" && node["binding"]["pins"]["SDA"]==settings->oled.sdaPin && node["binding"]["pins"]["SCL"]==settings->oled.sclPin;
-            const bool panelBinding = node["peripheral"]["profile"]=="viewe-onboard-lcd" && settings->oled.displayType=="panel";
-            if(!displayManager||!displayManager->available()||node["binding"]["index"]!=0||!(oledBinding||panelBinding)){message="Configured display is unavailable or Logics binding does not match";return false;}
+            const bool panelBinding = (node["peripheral"]["profile"]=="viewe-onboard-lcd" || node["peripheral"]["profile"]=="viewe-rotary-onboard-lcd") && settings->oled.displayType=="panel";
+            const bool spiBinding = node["peripheral"]["profile"]=="spi-tft" && settings->oled.displayType=="spi" && ExternalDisplays::matchesBinding(0,node["binding"]["pins"]);
+            if(!displayManager||!displayManager->available()||node["binding"]["index"]!=0||!(oledBinding||panelBinding||spiBinding)){message="Configured display is unavailable or Logics binding does not match";return false;}
             if(type=="peripheral.clear")ok=displayManager->clearLogicText();
             else if(type=="peripheral.text") {
                 double seconds=args["seconds"]|0.0;const char* text=args["text"]|nullptr;
@@ -4914,7 +4919,7 @@ void loop() {
         // No saved Start/Stop modes are changed: suspension is exclusive to OTA.
         const bool logicReady=logicDevice.prepareForUpdate();
         motorController.prepareForRestart();buzzerMelody.stop();
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
         stopSpkMediaForUpdate();
 #endif
         audioPlayer->releaseResourcesForUpdate();
@@ -4959,14 +4964,14 @@ void loop() {
     if(batteryMonitor)MiniExco::setBatteryVoltage(batteryMonitor->latest().filteredVoltage);
     MiniExco::tick(otaManager->isFirmwareTransferActive());
     webServer->securityTick();
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
     serviceSpkMediaAudio(*audioPlayer,*settings);
     MotionCapture::tick(otaManager->isFirmwareTransferActive());
 #endif
     serviceCloneProvisioningSerial();
     static bool audioReleasedForUpdate = false;
     if (otaManager->isFirmwareTransferActive() && !audioReleasedForUpdate) {
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
         stopSpkMediaForUpdate();
 #endif
         audioReleasedForUpdate = true;
@@ -4999,10 +5004,10 @@ void loop() {
       micProfiles=settings->ui.peripheralProfileSelections;micBindings=settings->ui.peripheralHelperBindings;micPlayback=activeAudioOutputEnabled;
       JsonDocument profiles,bindings;deserializeJson(profiles,micProfiles);deserializeJson(bindings,micBindings);LedMicrophone::Config config;config.playback=micPlayback;
       unsigned index=0;for(JsonVariantConst entry:profiles["audioInProfiles"].as<JsonArrayConst>()){
-        String profile=entry|"none";if(profile=="spk-dual-mic"||profile=="inmp441-i2s-mic"||profile=="sph0645-ics43434-i2s-mic"||profile=="i2s-microphone-generic"){
+        String profile=entry|"none";if(profile=="tembed-es7210"||profile=="spk-dual-mic"||profile=="inmp441-i2s-mic"||profile=="sph0645-ics43434-i2s-mic"||profile=="i2s-microphone-generic"){
           JsonObjectConst pins=bindings["audioIn:"+String(index)];
           auto pin=[&](const char* key){return pins[key].isNull()?-1:pins[key].is<int>()?pins[key].as<int>():String(pins[key].as<const char*>()).toInt();};
-          config.clock=pin("SCK");config.word=pin("WS");config.data=pin("SD");config.spk=profile=="spk-dual-mic";config.stereo=config.spk;break;
+          config.clock=pin("SCK");config.word=pin("WS");config.data=pin("SD");config.spk=profile=="spk-dual-mic";config.es7210=profile=="tembed-es7210";config.stereo=config.spk||config.es7210;config.mclk=pin("MCLK");config.sda=pin("SDA");config.scl=pin("SCL");break;
         }index++;
       }
       // No capture task or I2S allocation unless a microphone was selected.

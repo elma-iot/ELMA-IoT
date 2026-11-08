@@ -2,7 +2,7 @@ import controllers from './spi-display-catalog.json' with {type:'json'};
 export {controllers as SPI_DISPLAY_CONTROLLERS};
 export function spiController(values={}){return controllers.find(c=>c.id===values.DISPLAY_CONTROLLER)||controllers.find(c=>c.id==='st7789-240');}
 export function isOledController(controller){return /^(ssd|sh1106)/.test(controller.driver);}
-export function createSpiDisplayControls({values={},onChange=()=>{}}){
+export function createSpiDisplayControls({values={},onChange=()=>{},locked={}}){
   const box=document.createElement('fieldset');box.className='spi-display-controls';
   const legend=document.createElement('legend');legend.textContent='SPI display';box.append(legend);
   const controller=spiController(values);
@@ -10,7 +10,7 @@ export function createSpiDisplayControls({values={},onChange=()=>{}}){
   const select=(title,key,options,fallback)=>{
     const field=document.createElement('select');field.dataset.spiDisplayField=key;
     for(const [value,label] of options)field.add(new Option(label,String(value)));
-    field.value=String(values[key]??fallback);field.addEventListener('change',()=>onChange({[key]:key==='DISPLAY_ROTATION'?Number(field.value):field.value}));return add(title,field);
+    field.value=String(values[key]??fallback);field.disabled=Object.hasOwn(locked,key);field.addEventListener('change',()=>onChange({[key]:key==='DISPLAY_ROTATION'?Number(field.value):field.value}));return add(title,field);
   };
   const number=(title,key,min,max,fallback)=>{
     const field=document.createElement('input');field.type='number';field.min=String(min);field.max=String(max);field.value=String(values[key]??fallback);field.dataset.spiDisplayField=key;

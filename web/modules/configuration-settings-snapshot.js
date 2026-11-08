@@ -111,6 +111,12 @@ export function createConfigurationSettingsSnapshotModule({
       snapshot.device ||= {};
       Object.assign(snapshot.device,{statusLedPin:4,statusLedGreenPin:16,statusLedBluePin:17,statusLedType:'rgb',statusLedActiveLow:true});
     }
+    if(board?.presetDefaults){
+      for(const [group,profile] of Object.entries(board.builtinProfiles)){
+        const fixed=board.bindings?.[group+':'+profile];
+        if(fixed){const slot=snapshot.ui.peripheralHelperBindings[group+':0'] ||= {};for(const [key,value] of Object.entries(fixed))if(!key.startsWith('LED_DEFAULT_')||slot[key]===undefined)slot[key]=value;}
+      }
+    }
     // Preserve fixed onboard wiring even after editing the profile in the browser.
     for(const [group,profiles] of [['audio',audioProfiles],['audioIn',audioInProfiles],['storage',normalizedPeripheralStorageProfiles()]]){
       const fixed=board?.bindings?.[group+':'+profiles[0]];

@@ -1,7 +1,9 @@
 import {ONBOARD_BOARDS} from "./onboard-boards.js";
+import {applyOnboardPreset} from './onboard-presets.js';
 // Older firmware stored operational pins/enabled flags without UI profiles.
 // Recover only missing selections; explicit values (including None) win.
 export function restoreLegacyPeripheralProfiles(settings) {
+  applyOnboardPreset(settings,settings?.ui?.gpioBoardSelection);
   const profiles = { ...(settings?.ui?.peripheralProfiles || {}) };
   function primary(arrayKey, scalarKey, fallback) {
     const saved = profiles[arrayKey];

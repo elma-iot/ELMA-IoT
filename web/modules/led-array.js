@@ -39,7 +39,7 @@ export function arraySvg(options){
  else{width=Math.max(150,count*22+44);height=78;radius=7;for(let i=0;i<count;i++)points.push([28+i*22,34]);}
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${layout}, ${count} LEDs"><rect x="2" y="2" width="${width-4}" height="${height-4}" rx="12" fill="#203548" stroke="#7092a8"/>${points.map(([x,y],i)=>`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${radius}" fill="#000000"><title>LED ${i+1}</title></circle>`).join('')}<text x="9" y="${height-7}" fill="white" font-size="12">DIN</text><text x="${width-40}" y="${height-7}" fill="white" font-size="12">DOUT</text></svg>`;
 }
-export function arrayControls(values,limit,onChange,{showPreview=true,compact=false,effects=Object.keys(effectLabels).slice(0,10)}={}){
+export function arrayControls(values,limit,onChange,{showPreview=true,compact=false,fixedGeometry=false,effects=Object.keys(effectLabels).slice(0,10)}={}){
  const box=document.createElement('fieldset');box.classList.toggle('led-array-compact',compact);const legend=document.createElement('legend');legend.textContent='LED array';box.append(legend);
  const preview=document.createElement('div');preview.style.cssText='max-width:420px;max-height:260px;overflow:auto';
  function render(){box.replaceChildren(legend);const o=arrayOptions(values,limit),defaults=arrayDefaults(values);
@@ -49,6 +49,7 @@ export function arrayControls(values,limit,onChange,{showPreview=true,compact=fa
    if(kind==='number'){input.min=name.startsWith('LED_DEFAULT_')?0:1;input.max=name==='LED_ARRAYS'?8:name.startsWith('LED_DEFAULT_')?(['LED_DEFAULT_BRIGHTNESS','LED_DEFAULT_EFFECTSPEED'].includes(name)?100:255):limit;input.step=1;}
    if(kind==='checkbox')input.checked=name==='LED_SYNC'?o.sync:unit.serpentine;else input.value=data[name]??({LED_ARRAYS:1,LED_LAYOUT:'strip',LED_COUNT:8,LED_ROWS:4,LED_COLUMNS:8,LED_DEFAULT_EFFECT:entryDefaults.effect,LED_DEFAULT_BRIGHTNESS:entryDefaults.brightness,LED_DEFAULT_RED:entryDefaults.red,LED_DEFAULT_GREEN:entryDefaults.green,LED_DEFAULT_BLUE:entryDefaults.blue,LED_DEFAULT_EFFECTSPEED:entryDefaults.effectSpeed}[name]);
    if(segment>=0&&o.sync&&name.startsWith('LED_DEFAULT_'))input.disabled=true;
+   if(fixedGeometry&&!name.startsWith('LED_DEFAULT_'))input.disabled=true;
    input.onchange=()=>{const value=kind==='checkbox'?input.checked:kind==='number'?Number(input.value):input.value;const next={...values};if(segment<0){next[name]=value;if(name==='LED_ARRAYS'){next.LED_ARRAY_ITEMS=[...(values.LED_ARRAY_ITEMS||[])];while(next.LED_ARRAY_ITEMS.length<value-1)next.LED_ARRAY_ITEMS.push(Object.fromEntries(Object.entries(values).filter(([key])=>key.startsWith('LED_')&&!['LED_ARRAYS','LED_ARRAY_ITEMS','LED_SYNC'].includes(key))));}}else{next.LED_ARRAY_ITEMS=[...(values.LED_ARRAY_ITEMS||[])];next.LED_ARRAY_ITEMS[segment]={...(values.LED_ARRAY_ITEMS?.[segment]||{}),[name]:value};}try{arrayOptions(next,limit);arrayDefaults(next);onChange(next);Object.assign(values,next);render();}catch(e){input.setCustomValidity(e.message);input.reportValidity();}};
    input.oninput=()=>input.setCustomValidity('');row.append(input);target.append(row);
   };

@@ -49,6 +49,13 @@ inline bool available(const std::string& group,const std::string& profile,unsign
  if(profile=="none")return true;
  if(index>=maxSlots(group))return false;
  if(portable(group,profile))return true;
+#if defined(ESP32) && !defined(APP_ESP8266_COMPACT)
+ if(group=="input"&&profile=="rotary-encoder")return true;
+ if(group=="control"&&profile=="apa102-led-strip")return true;
+#if defined(APP_T_EMBED) && !APP_DISABLE_AUDIO
+ if(group=="audioIn"&&profile=="tembed-es7210")return true;
+#endif
+#endif
 #ifndef APP_ESP8266_COMPACT
  if((group=="audio"||group=="control")&&profile=="buzzer")return true;
  if(group=="power")return profile=="dc-dc-step-down"||profile=="dc-dc-step-up";
@@ -257,6 +264,14 @@ template<class Error> inline bool reconcile(JsonDocument& destination,JsonArrayC
    }
    for(JsonObjectConst contract:source){
     JsonObject node=result.add<JsonObject>();node.set(contract);
+#if defined(APP_T_EMBED)
+    // Existing battery-divider nodes, with defaults for the onboard single
+    // Li-Po cell rather than the external 12 V automotive divider preset.
+    if(profile=="battery-voltage-divider-220k"){
+     if(node["type"]=="peripheral.low")node["parameters"]["threshold"]=3.5;
+     if(node["type"]=="peripheral.critical")node["parameters"]["threshold"]=3.3;
+    }
+#endif
     node["title"]=std::string(definition["title"]|"")+" · "+std::string(contract["title"]|"");node["category"]="Active peripherals";node["helpId"].set(definition["helpId"]);
     node["binding"].set(definition["binding"]);
     node["peripheral"]["group"]=group.name;node["peripheral"]["profile"]=profile;
@@ -266,7 +281,7 @@ template<class Error> inline bool reconcile(JsonDocument& destination,JsonArrayC
      const char* signal=required|"";
      if(PeripheralPins::number(node["binding"]["pins"][signal])<0){error=("Assign a GPIO for "+profile+" "+signal).c_str();return false;}
     }
-    if(profile=="ws2812-neopixel-led-strip"){
+    if(profile=="ws2812-neopixel-led-strip"||profile=="apa102-led-strip"){
 #if defined(CONFIG_IDF_TARGET_ESP32C2)
      node["binding"]["maxCount"]=32;
 #elif defined(ESP8266)

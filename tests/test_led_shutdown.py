@@ -9,7 +9,7 @@ class ShutdownTest(unittest.TestCase):
   headers=next(ROOT.glob('.pio/libdeps/*/ArduinoJson/src'))
   with tempfile.TemporaryDirectory() as tmp:
    p=pathlib.Path(tmp)
-   (p/'Arduino.h').write_text("#pragma once\n#include <algorithm>\n#include <cstdint>\n#include <string>\nusing String=std::string;\ninline uint32_t millis(){return 0;}\ninline void delayMicroseconds(unsigned){}\n#define constrain(v,l,h) std::min(std::max((v),(l)),(h))\n")
+   (p/'Arduino.h').write_text("#pragma once\n#include <algorithm>\n#include <cstdint>\n#include <string>\nusing String=std::string;\n#define OUTPUT 1\n#define INPUT 0\n#define HIGH 1\n#define LOW 0\ninline void pinMode(int,int){}\ninline void digitalWrite(int,int){}\ninline uint32_t millis(){return 0;}\ninline void delayMicroseconds(unsigned){}\n#define constrain(v,l,h) std::min(std::max((v),(l)),(h))\n")
    (p/'Adafruit_NeoPixel.h').write_text("#pragma once\n#include <vector>\n#define NEO_GRB 0\n#define NEO_KHZ800 0\nclass Adafruit_NeoPixel{public:std::vector<uint32_t> values;std::vector<std::vector<uint32_t>> frames;void updateType(int){}void setPin(int){}void updateLength(int n){values.resize(n);}uint8_t* getPixels(){return reinterpret_cast<uint8_t*>(values.data());}void begin(){}void setPixelColor(int i,uint32_t c){values[i]=c;}void show(){frames.push_back(values);}};\n")
    (p/'test.cpp').write_text(r'''#define APP_DISABLE_AUDIO
 #include "led_array.h"

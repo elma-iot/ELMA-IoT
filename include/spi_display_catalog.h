@@ -22,6 +22,7 @@ inline constexpr Controller controllers[]={
     {"ssd1306-spi","ssd1306",128,64,0,false,true},
     {"ssd1306-spi-32","ssd1306",128,32,0,false,true},
     {"sh1106-spi","sh1106",128,64,0,false,true},
+    {"st7789-170","st7789",170,320,0,false,false},
 };
 inline const Controller* controller(const char* id){for(const auto& item:controllers)if(!strcmp(id,item.id))return &item;return nullptr;}
 }

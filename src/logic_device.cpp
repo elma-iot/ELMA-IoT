@@ -1,8 +1,12 @@
 #include "rotary_hmi.h"
+#include "runtime_onboard_pins.h"
 #include <driver/gpio.h>
 #include <WiFi.h>
 #include "logic_device.h"
 #include "led_array.h"
+#if !defined(APP_DISABLE_AUDIO)
+#include "led_microphone.h"
+#endif
 #include "portable_peripherals.h"
 #include "peripheral_pin_binding.h"
 #include "runtime_peripherals.h"
@@ -234,9 +238,10 @@ bool LogicDevice::buildPeripheralDevices(const SettingsBundle& settings,JsonDocu
    const bool output=group=="control"||group=="audio"||key=="SDA"||key=="SCL"||key=="SCK"||key=="MOSI"||key=="CS"||key=="DC"||key=="RST"||key=="BL";
    String profile=n["peripheral"]["profile"]|"";
    const bool analog=((profile.indexOf("potentiometer")>=0||profile.indexOf("joystick")>=0)&&strcmp(signal.key().c_str(),"SW"))||profile=="battery-voltage-divider-220k";
-   if(analog&&physicalPins_[String(pin)]["analog"]!=true){error="This peripheral requires an available analog GPIO";return false;}
+   const bool builtin=onboardPeripheralPin(group.c_str(),profile.c_str(),n["binding"]["index"]|0,key.c_str(),pin);
+   if(analog&&!builtin&&physicalPins_[String(pin)]["analog"]!=true){error="This peripheral requires an available analog GPIO";return false;}
    JsonObjectConst caps=physicalPins_[String(pin)].as<JsonObjectConst>();
-   if(!GPIO_IS_VALID_GPIO(pin)||(output&&!GPIO_IS_VALID_OUTPUT_GPIO(pin))||caps.isNull()||(!settings.ui.gpioSafetyOverride&&caps["safe"]!=true&&caps["compiled"]!=true)){
+   if(!GPIO_IS_VALID_GPIO(pin)||(output&&!GPIO_IS_VALID_OUTPUT_GPIO(pin))||(!builtin&&(caps.isNull()||(!settings.ui.gpioSafetyOverride&&caps["safe"]!=true&&caps["compiled"]!=true)))){
     error="Peripheral GPIO is unavailable or reserved on this board: "+String(pin);return false;
    }
    for(int reserved:{int(settings.device.statusLedPin),settings.device.statusLedType=="rgb"?settings.device.statusLedGreenPin:-1,settings.device.statusLedType=="rgb"?settings.device.statusLedBluePin:-1})if(pin==reserved){error="Peripheral GPIO conflicts with the status LED";return false;}
@@ -288,6 +293,7 @@ void LogicDevice::configureRuntimePeripherals(const SettingsBundle& settings){
    if(!found)LedArrays::releasePin(old["binding"]["pins"]["DIN"]|-1);
   }
   devices_=std::move(next);
+  RotaryInputs::configure(devices_.as<JsonArrayConst>());
   for(JsonObjectConst n:devices_.as<JsonArrayConst>())if(n["binding"]["kind"]=="peripheral")runtime_.setPeripheralBinding(n["peripheral"]["id"]|"",n["binding"]);
   runtimeProfiles_=selections;runtimeHelpers_=bindings;arrayHelpers_="";
   runtimeHardware_=hardware;
@@ -340,6 +346,7 @@ bool LogicDevice::configurePeripheralPins(const SettingsBundle& settings){
   PeripheralPins::apply(n,helpers.as<JsonObjectConst>(),primary.as<JsonObjectConst>());
   runtime_.setPeripheralPins(id,n["binding"]["pins"].as<JsonObjectConst>());
  }
+ RotaryInputs::configure(devices_.as<JsonArrayConst>());
  for(const auto& output:outputs)for(JsonObjectConst n:runtime_.nodes())if(n["id"]==output.id&&mode_=="playing"&&runtime_.nodeRunning(output.id)){
   int gpio=pin(n);if(gpio<0)continue;
   JsonDocument args;args["action"]="set";std::string ignored;
@@ -364,14 +371,22 @@ void LogicDevice::configureLedArrays(const String& helpers){
   String key="control:"+String(n["binding"]["index"]|0);
   if(!LedArrays::updateBinding(n["binding"],options[key],error))break;
   if(n["type"]=="peripheral.strip")n["parameters"].set(n["binding"]["defaults"]);
-  int pin=n["binding"]["pins"]["DIN"]|-1;
-  if(!GPIO_IS_VALID_OUTPUT_GPIO(pin)||pin==(ledBinding_["pin"]|-1)||pin==(ledBinding_["greenPin"]|-1)||pin==(ledBinding_["bluePin"]|-1)){error="LED data GPIO conflicts with board configuration";break;}
+  for(const char* signal:{"DIN","CLK"}){
+   if(!strcmp(signal,"CLK")&&n["binding"]["pins"][signal].isNull())continue;
+   int pin=n["binding"]["pins"][signal]|-1;
+   if(!GPIO_IS_VALID_OUTPUT_GPIO(pin)||pin==(ledBinding_["pin"]|-1)||pin==(ledBinding_["greenPin"]|-1)||pin==(ledBinding_["bluePin"]|-1)){error="LED output GPIO conflicts with board configuration";break;}
+  }
+  if(!error.empty())break;
  }
  if(error.empty())for(JsonObjectConst n:updated.as<JsonArrayConst>())if(LedArrays::matches(n)){
-  int pin=n["binding"]["pins"]["DIN"]|-1;
+  for(const char* signal:{"DIN","CLK"}){
+  if(!strcmp(signal,"CLK")&&n["binding"]["pins"][signal].isNull())continue;
+  int pin=n["binding"]["pins"][signal]|-1;
   const char* id=n["peripheral"]["id"]|"";
   for(JsonObjectConst other:updated.as<JsonArrayConst>())if(strcmp(other["peripheral"]["id"]|"",id)!=0)
    for(JsonPairConst pair:other["binding"]["pins"].as<JsonObjectConst>())if(pair.value().as<int>()==pin){error="LED data GPIO conflicts with another peripheral";break;}
+  if(!error.empty())break;
+  }
   if(!error.empty())break;
  }
  if(error.empty()){
@@ -591,7 +606,15 @@ void LogicDevice::loop(uint32_t now, bool updating, uint32_t minimumPollInterval
         if(n["type"]=="hardware.gpio" && mode_=="playing")gpio_.sample(n,root["gpio"][n["id"].as<std::string>()].to<JsonObject>());
         if(n["binding"]["kind"]!="peripheral")continue;
         std::string id=n["peripheral"]["id"].as<std::string>();auto target=root["peripherals"][id];
-        if(n["binding"]["group"]=="input"&&(n["binding"]["index"]|0)>=2){PortablePeripherals::sample(n,root);continue;}
+        if(n["binding"]["group"]=="input"&&(n["peripheral"]["profile"]=="rotary-encoder"||(n["binding"]["index"]|0)>=2)){PortablePeripherals::sample(n,root);continue;}
+#if !defined(APP_DISABLE_AUDIO)
+        if(n["binding"]["group"]=="audioIn"){
+            const int status=LedMicrophone::status().load();const bool available=status==1&&LedMicrophone::enabled().load();
+            target["available"]=available;target["error"]=status<0;
+            if(available)target["value"]=std::max(LedMicrophone::peakLeft().load(),LedMicrophone::peakRight().load())/32768.f;
+            continue;
+        }
+#endif
         if(n["binding"]["group"]=="sensor" && n["peripheral"]["profile"]=="ldr") {
             int gpio=n["binding"]["pins"]["SIG"]|-1;
             target["available"]=gpio>=0;target["error"]=gpio<0;

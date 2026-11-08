@@ -19,6 +19,7 @@
 #include "update_graphics.h"
 #include "display_idle_policy.h"
 #include "device_log.h"
+#include "display_logic_binding.h"
 
 namespace ExternalDisplays {
 namespace {
@@ -29,6 +30,8 @@ int pin(JsonVariantConst value){
     char* end=nullptr;long result=strtol(text,&end,10);return end&&!*end?int(result):-1;
 }
 struct Display {
+    unsigned slot = 0;
+    int pins[6] = {-1,-1,-1,-1,-1,-1};
     const SpiDisplays::Controller* controller=nullptr;
     std::unique_ptr<Adafruit_SPITFT> tft;
     std::unique_ptr<Adafruit_SSD1306> ssd;
@@ -122,6 +125,7 @@ std::unique_ptr<Display> create(JsonObjectConst values,SPIClass* bus,const OledS
     for(int value:{rst,bl})if(value>=0&&!GPIO_IS_VALID_OUTPUT_GPIO(value))return nullptr;
     int used[]={sck,mosi,cs,dc,rst,bl};for(unsigned i=0;i<6;++i)for(unsigned j=i+1;j<6;++j)if(used[i]>=0&&used[i]==used[j])return nullptr;
     auto d=std::unique_ptr<Display>(new(std::nothrow) Display());if(!d)return nullptr;d->controller=c;
+    for(unsigned i=0;i<6;++i)d->pins[i]=used[i];
     d->mode=values["DISPLAY_INTERFACE"]|(c->round?"clock":"status");
     d->brightness=constrain(values["DISPLAY_BRIGHTNESS"]|int(defaults.brightness),0,100);
     d->timeoutEnabled=values["DISPLAY_TIMEOUT_ENABLED"]|defaults.timeoutEnabled;
@@ -190,7 +194,7 @@ void configure(const SettingsBundle& settings){
             bus=hardware.get();
         }
 #endif
-        auto display=create(values,bus,settings.oled);if(display)displays.push_back(std::move(display));
+        auto display=create(values,bus,settings.oled);if(display){display->slot=slot;displays.push_back(std::move(display));}
     }
 }
 void loop(const AppStateSnapshot& state){
@@ -202,12 +206,13 @@ void progress(uint8_t percent){static size_t cursor=0;if(!displays.empty()){curs
 void endUpdate(){for(auto& display:displays){display->canvas.reset();display->signature="";}updating=false;}
 void temporaryText(const String& text,uint32_t duration){overlay=text;overlayUntil=millis()+duration;}
 bool available(){return !displays.empty();}
+bool matchesBinding(unsigned slot,JsonObjectConst pins){for(const auto& display:displays)if(display->slot==slot)return DisplayLogic::matchesSpiPins(display->pins,pins);return false;}
 void powerOff(){for(auto& display:displays)display->sleep(true);}
 }
 #else
 namespace ExternalDisplays {
 void configure(const SettingsBundle&){}void loop(const AppStateSnapshot&){}bool prepareUpdate(){return true;}
 void progress(uint8_t){}void endUpdate(){}void temporaryText(const String&,uint32_t){}
-bool available(){return false;}void powerOff(){}
+bool available(){return false;}bool matchesBinding(unsigned,JsonObjectConst){return false;}void powerOff(){}
 }
 #endif

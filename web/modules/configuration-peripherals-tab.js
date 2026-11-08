@@ -1,3 +1,4 @@
+import {ONBOARD_BOARDS} from './onboard-boards.js';
 import {arrayControls} from './led-array.js';
 export function createConfigurationPeripheralsTab({
   state,
@@ -294,7 +295,7 @@ export function createConfigurationPeripheralsTab({
 
     state.peripheralControlProfiles = normalizedPeripheralControlProfiles();
     const total = state.peripheralControlProfiles.length;
-    const hasArray=state.peripheralControlProfiles.includes('ws2812-neopixel-led-strip');
+    const hasArray=state.peripheralControlProfiles.some(p=>['ws2812-neopixel-led-strip','apa102-led-strip'].includes(p));
     const wledTab=document.querySelector('[data-tab="wled"]');
     if(wledTab){
       const wasActive=wledTab.getAttribute('aria-selected')==='true';
@@ -307,7 +308,7 @@ export function createConfigurationPeripheralsTab({
     if(ledList)ledList.replaceChildren();
 
     state.peripheralControlProfiles.forEach((selectedValue, index) => {
-      const ledProfile=['ws2812-neopixel-led-strip','led-pwm-dimmer'].includes(selectedValue);
+      const ledProfile=['ws2812-neopixel-led-strip','apa102-led-strip','led-pwm-dimmer'].includes(selectedValue);
       for(const targetList of [elements.peripheralControlsList,...(ledList&&ledProfile?[ledList]:[])]) {
       const row = document.createElement("div");
       row.className = "peripheral-profile-row";
@@ -315,8 +316,8 @@ export function createConfigurationPeripheralsTab({
       const select = document.createElement("select");
       select.dataset.peripheralControlIndex = String(index);
       select.setAttribute("aria-label", `Controls ${index + 1} peripheral profile`);
-      const isLed=['ws2812-neopixel-led-strip','led-pwm-dimmer'].includes(selectedValue);
-      appendPeripheralOptions(select, isLed ? peripheralControlProfileOptions.filter(option=>['none','ws2812-neopixel-led-strip','led-pwm-dimmer'].includes(option.value)) : peripheralControlProfileOptions, selectedValue, 'control', index);
+      const isLed=['ws2812-neopixel-led-strip','apa102-led-strip','led-pwm-dimmer'].includes(selectedValue);
+      appendPeripheralOptions(select, isLed ? peripheralControlProfileOptions.filter(option=>['none','ws2812-neopixel-led-strip','apa102-led-strip','led-pwm-dimmer'].includes(option.value)) : peripheralControlProfileOptions, selectedValue, 'control', index);
       row.appendChild(buildPeripheralProfileComposite("control", selectedValue, index, select, peripheralProfileInstanceLabel("Control", index, total)));
       row.appendChild(buildPeripheralActionButton({
         addDatasetKey: "peripheralControlAdd",
@@ -334,10 +335,10 @@ export function createConfigurationPeripheralsTab({
         }
       }
       targetList.appendChild(row);
-      if(selectedValue==='ws2812-neopixel-led-strip'){
+      if(['ws2812-neopixel-led-strip','apa102-led-strip'].includes(selectedValue)){
         state.peripheralHelperBindings ||= {};const key=`control:${index}`;const values=state.peripheralHelperBindings[key]||{};
         const capabilities=state.status?.ledCapabilities;
-        targetList.append(arrayControls(values,capabilities?.limits?.[key]||256,next=>{state.peripheralHelperBindings[key]=next;queueSettingsSave(150);renderPeripheralControlControls();renderPeripheralDiagram();},{showPreview:false,compact:targetList===elements.peripheralControlsList,...(capabilities?.effects?{effects:capabilities.effects}:{})}));
+        targetList.append(arrayControls(values,capabilities?.limits?.[key]||256,next=>{state.peripheralHelperBindings[key]=next;queueSettingsSave(150);renderPeripheralControlControls();renderPeripheralDiagram();},{showPreview:false,fixedGeometry:index===0&&ONBOARD_BOARDS[state.settings?.ui?.gpioBoardSelection]?.builtinProfiles?.control===selectedValue,compact:targetList===elements.peripheralControlsList,...(capabilities?.effects?{effects:capabilities.effects}:{})}));
       }
       }
     });

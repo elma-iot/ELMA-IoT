@@ -1,6 +1,6 @@
 #include "spk_media.h"
 #include "motion_capture.h"
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
 #include "led_microphone.h"
 #include "storage_backend.h"
 #include "camera_service.h"

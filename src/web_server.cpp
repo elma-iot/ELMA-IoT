@@ -1095,7 +1095,7 @@ void WebServerManager::begin(
         if(rejectIfWebUiLocked(request))return;
         next();
     });
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO) && !defined(APP_DISABLE_WEB_UI)
     MotionCapture::routes(server_,[this](AsyncWebServerRequest* request){return !redirectCaptivePortalIfNeeded(request)&&ensureAuthorized(request);});
 #endif
 #if APP_SUNTON_PANEL == 3
@@ -1265,7 +1265,7 @@ void WebServerManager::registerApiRoutes() {
         String error;JsonDocument result;bool ok=Bno055::command(json,error);result["queued"]=ok;if(!ok)result["error"]=error;
         String data;serializeJson(result,data);request->send(ok?202:400,"application/json",data);
     });bnoHandler->setMaxContentLength(512);bnoHandler->setMethod(HTTP_POST);server_.addHandler(bnoHandler);
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO)
     registerMicrophoneRoutes(server_,[this](AsyncWebServerRequest* request){return !redirectCaptivePortalIfNeeded(request)&&ensureAuthorized(request);});
     registerSpkMediaRoutes(server_,[this](AsyncWebServerRequest* request){return !redirectCaptivePortalIfNeeded(request)&&ensureAuthorized(request);},[this]{return !security_.locked();});
 #endif
@@ -1332,7 +1332,7 @@ void WebServerManager::registerApiRoutes() {
 #if APP_WAVESHARE_AMOLED
         AmoledSensors::snapshot(doc["onboardImu"].to<JsonObject>());
 #endif
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO)
         firmware["microphones"] = true;
 #endif
 #if APP_HAS_CAMERA

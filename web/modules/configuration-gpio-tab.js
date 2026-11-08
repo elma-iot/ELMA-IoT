@@ -1,4 +1,5 @@
 import {ONBOARD_BOARDS} from './onboard-boards.js';
+import {applyOnboardPreset,ONBOARD_PROFILE_FIELDS} from './onboard-presets.js';
 import {gpioRoleWireColor} from './peripheral-pin-model.js';
 import {BOARD_DEFAULTS} from './board-defaults.js';
 export function createConfigurationGpioTab({
@@ -494,6 +495,19 @@ export function createConfigurationGpioTab({
   }
 
   function applyBoardLedDefaults(board) {
+    if(ONBOARD_BOARDS[board]?.presetDefaults){
+      applyOnboardPreset(state.settings,board,{selecting:true});
+      const stateFields={audio:'peripheralAudioProfiles',audioIn:'peripheralAudioInProfiles',display:'peripheralDisplayProfiles',sensor:'peripheralSensorProfiles',input:'peripheralInputProfiles',control:'peripheralControlProfiles',storage:'peripheralStorageProfiles'};
+      for(const [group,stateField] of Object.entries(stateFields)){
+        state[stateField]=[...state.settings.ui.peripheralProfiles[ONBOARD_PROFILE_FIELDS[group]]];
+        const field=elements[stateField.replace('Profiles','Profile')];if(field)field.value=state[stateField][0];
+      }
+      state.peripheralHelperBindings=structuredClone(state.settings.ui.peripheralHelperBindings);
+      for(const section of Object.keys(ONBOARD_BOARDS[board].defaults||{}))for(const [key,value] of Object.entries(state.settings[section]||{})){
+        const field=document.querySelector(`[name="${section}.${key}"]`);
+        if(field){if(field.type==='checkbox')field.checked=!!value;else field.value=String(value);}
+      }
+    }
     const robot=ONBOARD_BOARDS[board];
     if(robot?.robot){
       for(const section of ['audio','oled','sd','battery']){

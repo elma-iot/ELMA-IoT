@@ -29,10 +29,33 @@ public:
 
 #if defined(ESP32) && !defined(CONFIG_IDF_TARGET_ESP32C2) && !defined(APP_DISABLE_AUDIO)
 #include "led_output.h"
-using LedPixelOutput=LedOutput::Pixels;
+using LedPixelBase=LedOutput::Pixels;
 #else
-using LedPixelOutput=Adafruit_NeoPixel;
+using LedPixelBase=Adafruit_NeoPixel;
 #endif
+// Clocked APA102 uses the same GRB framebuffer and effects engine as NeoPixel.
+// It never disables interrupts, so audio and Wi-Fi continue during transmission.
+class LedPixelOutput:public LedPixelBase {
+ int data_=-1,clock_=-1;uint16_t count_=0;
+ void byte(uint8_t value){for(uint8_t mask=128;mask;mask>>=1){digitalWrite(clock_,LOW);digitalWrite(data_,(value&mask)?HIGH:LOW);digitalWrite(clock_,HIGH);}}
+public:
+ void setPin(int pin){data_=pin;LedPixelBase::setPin(pin);}
+ void setClock(int pin){if(clock_>=0&&clock_!=pin)pinMode(clock_,INPUT);clock_=pin;}
+ void updateLength(uint16_t count){count_=count;LedPixelBase::updateLength(count);}
+ void begin(){if(clock_<0){LedPixelBase::begin();return;}pinMode(data_,OUTPUT);pinMode(clock_,OUTPUT);digitalWrite(clock_,LOW);}
+ void show(){
+  if(clock_<0){LedPixelBase::show();return;}
+  const uint8_t* pixels=getPixels();if(!pixels)return;
+  for(unsigned i=0;i<4;i++)byte(0);
+  for(unsigned i=0;i<count_;i++){byte(0xff);byte(pixels[3*i+2]);byte(pixels[3*i]);byte(pixels[3*i+1]);}
+  // APA102 requires at least half a clock per pixel after the final payload.
+  for(unsigned i=0;i<(unsigned(count_)+15)/16;i++)byte(0xff);
+  digitalWrite(clock_,LOW);
+ }
+#if defined(ESP32) && !defined(CONFIG_IDF_TARGET_ESP32C2) && !defined(APP_DISABLE_AUDIO)
+ bool showAndWait(){if(clock_<0)return LedPixelBase::showAndWait();show();return true;}
+#endif
+};
 // A fixed number of independently controlled arrays bounds heap and refresh work.
 namespace LedArrays {
 struct Segment {
@@ -40,7 +63,7 @@ struct Segment {
 };
 struct Array {
  Segment segments[8];uint8_t segmentCount=1;
- int pin=-1; uint16_t count=0; bool on=false,releasePending=false; uint8_t red=255,green=128,blue=0,brightness=20,speed=50,effect=0;
+ int pin=-1,clock=-1; uint16_t count=0; bool on=false,releasePending=false; uint8_t red=255,green=128,blue=0,brightness=20,speed=50,effect=0;
  uint32_t next=0,phase=0,lastFrame=0; bool dirty=true,initialClearPending=false;
  LedPixelOutput pixels;
 };
@@ -110,15 +133,17 @@ inline bool updateBinding(JsonObject binding,JsonObjectConst values,std::string&
   total+=pixels;
  }
  binding["perArrayCount"]=count;binding["count"]=total;binding["arrayCount"]=arrayCount;binding["sync"]=sync;binding["segments"].set(parts);
- if(!values["DIN"].isNull()){
-  const char* text=values["DIN"].as<const char*>();int pin=values["DIN"].is<int>()?values["DIN"].as<int>():text?atoi(text):-1;
+ for(const char* signal:{"DIN","CLK"})if(!values[signal].isNull()&&(!strcmp(signal,"DIN")||!binding["pins"]["CLK"].isNull())){
+  const char* text=values[signal].as<const char*>();int pin=values[signal].is<int>()?values[signal].as<int>():text?atoi(text):-1;
   if(text){for(const char* digit=text;*digit;digit++)if(*digit<'0'||*digit>'9'){error="Invalid LED data pin";return false;}}
-  if(pin<0||pin>48){error="Invalid LED data pin";return false;}binding["pins"]["DIN"]=pin;
+  if(pin<0||pin>48){error="Invalid LED output pin";return false;}binding["pins"][signal]=pin;
  }
  return true;
 }
 inline bool action(JsonObjectConst n,JsonVariantConst a,std::string& error){
  int pin=n["binding"]["pins"]["DIN"]|-1,count=n["binding"]["count"]|0;
+ int clock=n["binding"]["pins"]["CLK"]|-1;
+ if(n["peripheral"]["profile"]=="apa102-led-strip"&&(clock<0||clock==pin)){error="Assign distinct APA102 data and clock outputs";return false;}
 #if defined(CONFIG_IDF_TARGET_ESP32C2)
  const int limit=32;
 #elif defined(ESP8266)
@@ -156,7 +181,7 @@ inline bool action(JsonObjectConst n,JsonVariantConst a,std::string& error){
  if(!strcmp(command,"strip")&&!configured)for(int i=0;i<slot->segmentCount;i++){
   auto& v=slot->segments[i];v.red=a["red"]|255;v.green=a["green"]|128;v.blue=a["blue"]|0;v.brightness=a["brightness"]|20;v.speed=a["effectSpeed"]|50;v.effect=LedEffects::effectId(a["effect"]|"solid");v.phase=0;
  }
- if(slot->pin!=pin||slot->count!=count){slot->pixels.updateType(NEO_GRB+NEO_KHZ800);slot->pixels.setPin(pin);slot->pixels.updateLength(count);if(!slot->pixels.getPixels()){error="Insufficient memory for LED array";return false;}slot->pixels.begin();slot->pin=pin;slot->count=count;slot->initialClearPending=true;}
+ if(slot->pin!=pin||slot->clock!=clock||slot->count!=count){slot->pixels.updateType(NEO_GRB+NEO_KHZ800);slot->pixels.setPin(pin);slot->pixels.setClock(clock);slot->pixels.updateLength(count);if(!slot->pixels.getPixels()){error="Insufficient memory for LED array";return false;}slot->pixels.begin();slot->pin=pin;slot->clock=clock;slot->count=count;slot->initialClearPending=true;}
  slot->dirty=true;slot->phase=0;slot->lastFrame=millis();slot->releasePending=false;slot->on=!strcmp(command,"toggle")?!slot->on:strcmp(command,"off")!=0;slot->next=0;return true;
 }
 // Reset is also requested by HTTP handlers. Only the main-loop tick may call

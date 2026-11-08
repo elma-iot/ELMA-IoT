@@ -274,6 +274,7 @@ const PERIPHERAL_AUDIO_PROFILE_OPTIONS = [
   { value: "custom", label: "Custom" },
 ];
 const PERIPHERAL_AUDIO_IN_PROFILE_OPTIONS = [
+  {value: "tembed-es7210", label: "Onboard T-Embed ES7210 dual microphones"},
   {value:"spk-dual-mic",label:"Onboard dual MEMS microphones"},
   { value: "none", label: "None" },
   { value: "i2s-microphone-generic", label: "I2S Microphone Generic" },
@@ -394,6 +395,7 @@ const PERIPHERAL_DIAGRAM_ASSET_MAP = {
   },
 };
 const PERIPHERAL_CONTROL_PROFILE_OPTIONS = [
+  {value: "apa102-led-strip", label: "APA102 / DotStar clocked LED array"},
   { value: "none", label: "None" },
   { value: "servo", label: "Servo" },
   { value: "dual-servo", label: "Dual Servo" },
@@ -461,6 +463,7 @@ const EFFECT_SELECT_CONFIG = [
 ];
 const STORAGE_PREVIEW_EMBEDDED_SCAN_MAX_BYTES = 256 * 1024;
 const GPIO_BOARD_PRESENTATION = {
+  "lilygo-t-embed": {"rotation": "none", "rank": "Display + encoder + audio", "recommendation": "Original LILYGO T-Embed: ST7789, APA102 × 7, ES7210 dual microphones, MAX98357A, MicroSD; N16R8. Hardware unverified.", "tone": "featured"},
   "esp32-s3-amoled-1.91": {"rotation": "none", "rank": "AMOLED touch + IMU", "recommendation": "Waveshare SH8601 536x240, FT3168 touch, QMI8658, 16 MB flash / 8 MB OPI PSRAM. Hardware unverified.", "tone": "featured"},
   "viewe-uedx48480021-md80et": {
     "rotation": "none",
@@ -632,6 +635,7 @@ const GPIO_BOARD_PRESENTATION = {
   }
 };
 const GPIO_BOARD_ASSETS = {
+  "lilygo-t-embed": {"src": "/lilygo-t-embed.svg", "alt": "Original LILYGO T-Embed ESP32-S3 N16R8, rear connectors"},
   "esp32-s3-amoled-1.91": {"src": "/esp32-s3-amoled-1.91.svg", "alt": "Waveshare ESP32-S3 Touch AMOLED 1.91, 536 x 240"},
   "viewe-uedx48480021-md80et": {
     "src": "/viewe-uedx48480021-md80et.svg",
@@ -780,6 +784,7 @@ const DEFAULT_SD_GPIO_PINS = {
 };
 const DOCUMENTED_BUZZER_PIN = 7;
 const GPIO_BOARD_LAYOUTS = {
+  "lilygo-t-embed": {"left": [{"pin": 18, "label": "GPIO18"}, {"pin": 16, "label": "GPIO16"}, {"pin": null, "label": "GND"}, {"pin": null, "label": "3V3"}, {"pin": 40, "label": "GPIO40"}, {"pin": 8, "label": "GPIO8"}, {"pin": 17, "label": "GPIO17"}, {"pin": null, "label": "GND"}, {"pin": null, "label": "GND"}, {"pin": 38, "label": "GPIO38"}, {"pin": 41, "label": "GPIO41"}], "right": [{"pin": null, "label": "GND"}, {"pin": null, "label": "3V3"}, {"pin": 44, "label": "GPIO44"}, {"pin": 43, "label": "GPIO43"}]},
   "esp32-s3-amoled-1.91": {"left": [{"pin": null, "label": "VBUS"}, {"pin": null, "label": "VSYS"}, {"pin": null, "label": "GND"}, {"pin": null, "label": "3V3_EN"}, {"pin": null, "label": "3V3"}, {"pin": 17, "label": "GPIO17"}, {"pin": 16, "label": "GPIO16"}, {"pin": null, "label": "GND"}, {"pin": 10, "label": "GPIO10"}, {"pin": 4, "label": "GPIO4"}, {"pin": null, "label": "CHIP_UP"}, {"pin": 40, "label": "GPIO40"}, {"pin": null, "label": "GND"}, {"pin": 39, "label": "GPIO39"}, {"pin": 38, "label": "GPIO38"}, {"pin": 37, "label": "GPIO37"}, {"pin": 36, "label": "GPIO36"}, {"pin": null, "label": "GND"}, {"pin": 35, "label": "GPIO35"}, {"pin": 34, "label": "GPIO34"}], "right": [{"pin": 43, "label": "GPIO43"}, {"pin": 44, "label": "GPIO44"}, {"pin": null, "label": "GND"}, {"pin": 0, "label": "GPIO0"}, {"pin": 1, "label": "GPIO1"}, {"pin": 2, "label": "GPIO2"}, {"pin": 3, "label": "GPIO3"}, {"pin": null, "label": "GND"}, {"pin": 11, "label": "GPIO11"}, {"pin": 12, "label": "GPIO12"}, {"pin": 13, "label": "GPIO13"}, {"pin": 14, "label": "GPIO14"}, {"pin": null, "label": "GND"}, {"pin": 15, "label": "GPIO15"}, {"pin": 19, "label": "GPIO19"}, {"pin": 20, "label": "GPIO20"}, {"pin": 21, "label": "GPIO21"}, {"pin": null, "label": "GND"}, {"pin": 26, "label": "GPIO26"}, {"pin": 33, "label": "GPIO33"}]},
   "viewe-uedx48480021-md80et": {
     "left": [],
@@ -3762,6 +3767,7 @@ const GPIO_BOARD_LAYOUTS = {
   }
 };
 const GPIO_BOARD_EXTRA_LAYOUTS = {
+  "lilygo-t-embed": {"left": [], "right": []},
   "esp32-s3-amoled-1.91": {"left": [], "right": []},
   "viewe-uedx48480021-md80et": {
     "left": [],
@@ -4082,6 +4088,7 @@ const GPIO_BOARD_EXTRA_LAYOUTS = {
   }
 };
 const GPIO_BOARD_RESERVED_PINS = {
+  "lilygo-t-embed": {"46": {"kind": "onboard", "label": "Power hold (must remain high)", "warning": "GPIO46: Power hold (must remain high)."}, "4": {"kind": "onboard", "label": "Battery ADC", "warning": "GPIO4: Battery ADC."}, "9": {"kind": "onboard", "label": "ST7789 onboard LCD", "warning": "GPIO9: ST7789 onboard LCD."}, "10": {"kind": "onboard", "label": "ST7789 onboard LCD", "warning": "GPIO10: ST7789 onboard LCD."}, "11": {"kind": "onboard", "label": "ST7789 onboard LCD", "warning": "GPIO11: ST7789 onboard LCD."}, "12": {"kind": "onboard", "label": "ST7789 onboard LCD", "warning": "GPIO12: ST7789 onboard LCD."}, "13": {"kind": "onboard", "label": "ST7789 onboard LCD", "warning": "GPIO13: ST7789 onboard LCD."}, "15": {"kind": "onboard", "label": "ST7789 onboard LCD", "warning": "GPIO15: ST7789 onboard LCD."}, "42": {"kind": "onboard", "label": "APA102 onboard LEDs", "warning": "GPIO42: APA102 onboard LEDs."}, "45": {"kind": "onboard", "label": "APA102 onboard LEDs", "warning": "GPIO45: APA102 onboard LEDs."}, "0": {"kind": "onboard", "label": "Encoder / BOOT", "warning": "GPIO0: Encoder / BOOT."}, "1": {"kind": "onboard", "label": "Encoder / BOOT", "warning": "GPIO1: Encoder / BOOT."}, "2": {"kind": "onboard", "label": "Encoder / BOOT", "warning": "GPIO2: Encoder / BOOT."}, "5": {"kind": "onboard", "label": "MAX98357A speaker", "warning": "GPIO5: MAX98357A speaker."}, "6": {"kind": "onboard", "label": "MAX98357A speaker", "warning": "GPIO6: MAX98357A speaker."}, "7": {"kind": "onboard", "label": "MAX98357A speaker", "warning": "GPIO7: MAX98357A speaker."}, "8": {"kind": "onboard", "label": "ES7210 microphones", "warning": "GPIO8: ES7210 microphones."}, "14": {"kind": "onboard", "label": "ES7210 microphones", "warning": "GPIO14: ES7210 microphones."}, "18": {"kind": "onboard", "label": "ES7210 microphones", "warning": "GPIO18: ES7210 microphones."}, "21": {"kind": "onboard", "label": "ES7210 microphones", "warning": "GPIO21: ES7210 microphones."}, "47": {"kind": "onboard", "label": "ES7210 microphones", "warning": "GPIO47: ES7210 microphones."}, "48": {"kind": "onboard", "label": "ES7210 microphones", "warning": "GPIO48: ES7210 microphones."}, "38": {"kind": "onboard", "label": "Onboard MicroSD SPI", "warning": "GPIO38: Onboard MicroSD SPI."}, "39": {"kind": "onboard", "label": "Onboard MicroSD SPI", "warning": "GPIO39: Onboard MicroSD SPI."}, "40": {"kind": "onboard", "label": "Onboard MicroSD SPI", "warning": "GPIO40: Onboard MicroSD SPI."}, "41": {"kind": "onboard", "label": "Onboard MicroSD SPI", "warning": "GPIO41: Onboard MicroSD SPI."}, "19": {"kind": "onboard", "label": "Native USB", "warning": "GPIO19: Native USB."}, "20": {"kind": "onboard", "label": "Native USB", "warning": "GPIO20: Native USB."}, "26": {"kind": "onboard", "label": "Flash / OPI PSRAM", "warning": "GPIO26: Flash / OPI PSRAM."}, "33": {"kind": "onboard", "label": "Flash / OPI PSRAM", "warning": "GPIO33: Flash / OPI PSRAM."}, "34": {"kind": "onboard", "label": "Flash / OPI PSRAM", "warning": "GPIO34: Flash / OPI PSRAM."}, "35": {"kind": "onboard", "label": "Flash / OPI PSRAM", "warning": "GPIO35: Flash / OPI PSRAM."}, "36": {"kind": "onboard", "label": "Flash / OPI PSRAM", "warning": "GPIO36: Flash / OPI PSRAM."}, "37": {"kind": "onboard", "label": "Flash / OPI PSRAM", "warning": "GPIO37: Flash / OPI PSRAM."}},
   "esp32-s3-amoled-1.91": {"5": {"label": "SH8601 onboard QSPI display", "warning": "GPIO5: SH8601 onboard QSPI display.", "kind": "onboard"}, "6": {"label": "SH8601 onboard QSPI display", "warning": "GPIO6: SH8601 onboard QSPI display.", "kind": "onboard"}, "7": {"label": "SH8601 onboard QSPI display", "warning": "GPIO7: SH8601 onboard QSPI display.", "kind": "onboard"}, "17": {"label": "SH8601 onboard QSPI display", "warning": "GPIO17: SH8601 onboard QSPI display.", "kind": "onboard"}, "18": {"label": "SH8601 onboard QSPI display", "warning": "GPIO18: SH8601 onboard QSPI display.", "kind": "onboard"}, "47": {"label": "SH8601 onboard QSPI display", "warning": "GPIO47: SH8601 onboard QSPI display.", "kind": "onboard"}, "48": {"label": "SH8601 onboard QSPI display", "warning": "GPIO48: SH8601 onboard QSPI display.", "kind": "onboard"}, "39": {"label": "FT3168 / QMI8658 I2C and touch interrupt", "warning": "GPIO39: FT3168 / QMI8658 I2C and touch interrupt.", "kind": "onboard"}, "40": {"label": "FT3168 / QMI8658 I2C and touch interrupt", "warning": "GPIO40: FT3168 / QMI8658 I2C and touch interrupt.", "kind": "onboard"}, "41": {"label": "FT3168 / QMI8658 I2C and touch interrupt", "warning": "GPIO41: FT3168 / QMI8658 I2C and touch interrupt.", "kind": "onboard"}, "45": {"label": "QMI8658 interrupts / boot strap", "warning": "GPIO45: QMI8658 interrupts / boot strap.", "kind": "onboard"}, "46": {"label": "QMI8658 interrupts / boot strap", "warning": "GPIO46: QMI8658 interrupts / boot strap.", "kind": "onboard"}, "8": {"label": "Onboard SD (current SDMMC revision)", "warning": "GPIO8: Onboard SD (current SDMMC revision).", "kind": "onboard"}, "9": {"label": "Onboard SD (current SDMMC revision)", "warning": "GPIO9: Onboard SD (current SDMMC revision).", "kind": "onboard"}, "42": {"label": "Onboard SD (current SDMMC revision)", "warning": "GPIO42: Onboard SD (current SDMMC revision).", "kind": "onboard"}, "26": {"label": "Flash / OPI PSRAM; unavailable on ESP32-S3R8", "warning": "GPIO26: Flash / OPI PSRAM; unavailable on ESP32-S3R8.", "kind": "onboard"}, "33": {"label": "Flash / OPI PSRAM; unavailable on ESP32-S3R8", "warning": "GPIO33: Flash / OPI PSRAM; unavailable on ESP32-S3R8.", "kind": "onboard"}, "34": {"label": "Flash / OPI PSRAM; unavailable on ESP32-S3R8", "warning": "GPIO34: Flash / OPI PSRAM; unavailable on ESP32-S3R8.", "kind": "onboard"}, "35": {"label": "Flash / OPI PSRAM; unavailable on ESP32-S3R8", "warning": "GPIO35: Flash / OPI PSRAM; unavailable on ESP32-S3R8.", "kind": "onboard"}, "36": {"label": "Flash / OPI PSRAM; unavailable on ESP32-S3R8", "warning": "GPIO36: Flash / OPI PSRAM; unavailable on ESP32-S3R8.", "kind": "onboard"}, "37": {"label": "Flash / OPI PSRAM; unavailable on ESP32-S3R8", "warning": "GPIO37: Flash / OPI PSRAM; unavailable on ESP32-S3R8.", "kind": "onboard"}, "19": {"label": "Native USB", "warning": "GPIO19: Native USB.", "kind": "onboard"}, "20": {"label": "Native USB", "warning": "GPIO20: Native USB.", "kind": "onboard"}, "1": {"label": "Battery ADC", "warning": "GPIO1: Battery ADC.", "kind": "onboard"}, "0": {"label": "BOOT strap", "warning": "GPIO0: BOOT strap.", "kind": "onboard"}},
   "viewe-uedx48480021-md80et": {
     "0": {
@@ -6897,6 +6904,7 @@ function appendPeripheralOptions(select, options, selectedValue, explicitGroup, 
   const board=String(elements.gpioBoardSelector?.value||state.settings?.ui?.gpioBoardSelection||'');
   options=options.filter(o=>o.value!=="mcp2551"||["esp32","esp32s2","esp32s3","esp32c3"].includes(boardChipFamily(board))).filter(o=>!['spk-ns4168','spk-dual-mic'].includes(o.value)||ONBOARD_BOARDS[board]?.audioProfile==='spk-ns4168').filter(o=>o.value!=='sunton-speaker'||ONBOARD_BOARDS[board]?.audioProfile==='sunton-speaker').filter(o=>o.value!=='camera-sdmmc'||!!(ONBOARD_BOARDS[board]?.cameraPins&&ONBOARD_BOARDS[board]?.sdmmcPins)).filter(o=>o.value!=='viewe-sdmmc'||!!ONBOARD_BOARDS[board]?.sdmmcPins).filter(o=>o.value!=='viewe-ms1285'||!!ONBOARD_BOARDS[board]?.rs485).filter(o=>!['viewe-onboard-lcd','viewe-rotary-onboard-lcd'].includes(o.value)||ONBOARD_BOARDS[board]?.displayProfile===o.value);
   options=options.filter(o=>!["qmi8658","waveshare-amoled-sdmmc"].includes(o.value)||!!ONBOARD_BOARDS[board]?.imu);
+  options=options.filter(o=>o.value!=="tembed-es7210"||ONBOARD_BOARDS[board]?.microphoneCodec==="es7210");
   options=options.filter(o=>o.value!=="ldr"||ONBOARD_BOARDS[board]?.builtinProfiles?.sensor==="ldr");
   const slot=Object.entries(select.dataset||{}).find(([key])=>key.startsWith('peripheral')&&key.endsWith('Index'));
   const collections={audio:'peripheralAudioProfiles',audioIn:'peripheralAudioInProfiles',display:'peripheralDisplayProfiles',sensor:'peripheralSensorProfiles',input:'peripheralInputProfiles',control:'peripheralControlProfiles',storage:'peripheralStorageProfiles',expansion:'peripheralExpansionProfiles',communication:'peripheralCommunicationProfiles',power:'peripheralPowerProfiles'};
@@ -7416,7 +7424,7 @@ function peripheralGpioOptions(group, profile, signal, ownKey, selected="") {
   if(group === "input" && ["SIG","TOUCH","COM"].includes(signal)) ownKey=`ui.input.${ownKey.split(".")[2]}.pin`;
   const layout=GPIO_BOARD_LAYOUTS[activeGpioBoardProfile()] || {};
   const exposedPins=new Set([...(layout.left || []),...(layout.right || [])].filter(entry=>entry.pin!==null && entry.pin!==undefined).map(entry=>Number(entry.pin)));
-  const pins=safePeripheralPins({chip:activeChipFamily(),inputPins:validBoardPins(false),outputPins:validBoardPins(true),exposedPins,blocked:motorUnsafePins(),touchPins:touchCapablePins(),requirement:peripheralPinRequirement(group,profile,signal),override:Boolean(elements.gpioSafetyOverride?.checked) && !assigningPeripheralDefaults}).filter(pin=>pin!==ONBOARD_BOARDS[activeGpioBoardProfile()]?.buzzerPin || profile==="buzzer");
+  const pins=safePeripheralPins({unreservedPins:ONBOARD_BOARDS[activeGpioBoardProfile()]?.unreservedPins||[],chip:activeChipFamily(),inputPins:validBoardPins(false),outputPins:validBoardPins(true),exposedPins,blocked:motorUnsafePins(),touchPins:touchCapablePins(),requirement:peripheralPinRequirement(group,profile,signal),override:Boolean(elements.gpioSafetyOverride?.checked) && !assigningPeripheralDefaults}).filter(pin=>pin!==ONBOARD_BOARDS[activeGpioBoardProfile()]?.buzzerPin || profile==="buzzer");
   return occupiedPinChoices(pins,peripheralGpioAssignments(),ownKey,selected,a=>shareI2cRoles(ownKey,a.key));
 }
 
@@ -7970,7 +7978,7 @@ function renderPeripheralSelectionBindingGroup(container, groupKey, profileValue
   }
   if(groupKey==='display'&&profileValue==='spi-tft'){
     const values=state.peripheralHelperBindings['display:'+index] ||= {};
-    container.append(createSpiDisplayControls({values,onChange:patch=>{Object.assign(values,patch);queueSettingsSave(150);}}));
+    container.append(createSpiDisplayControls({values,locked:isBuiltinPeripheral(groupKey,profileValue,index)?(ONBOARD_BOARDS[activeGpioBoardProfile()]?.bindings?.['display:'+profileValue]||{}):{},onChange:patch=>{Object.assign(values,patch);queueSettingsSave(150);}}));
   }
   if(I2C_PROFILES[groupKey+':'+profileValue] && !(groupKey==='display'&&index===0&&profileValue==='i2c-oled'))
     appendHelperPeripheralBindingControl(container,groupKey,index,'I2C_ADDRESS');

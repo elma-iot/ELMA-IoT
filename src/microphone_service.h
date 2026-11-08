@@ -1,5 +1,5 @@
 #pragma once
-#if defined(APP_SPK_BOARD) && !defined(APP_DISABLE_AUDIO)
+#if (defined(APP_SPK_BOARD) || defined(APP_T_EMBED)) && !defined(APP_DISABLE_AUDIO)
 #include "led_microphone.h"
 #include <Preferences.h>
 #include <soc/gpio_struct.h>
